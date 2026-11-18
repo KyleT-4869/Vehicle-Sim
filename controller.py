@@ -31,11 +31,14 @@ display = Display(VEHICLE_TYPE)
 vehicle = Vehicle(VEHICLE_TYPE)
 autopilot = Autopilot()
 
+def handle_click(x, y):
+    display.set_status('you clicked %d, %d' % (x, y))
+    display.show_marker(x, y)
+    autopilot.set_destination(x, y)
+    display.draw_vehicle(x, y, 0)
 
 def on_frame(dt):
     """Called about 60 times per second. dt is the seconds since the last call."""
-    # TODO: connect the pieces.
-    pass
 
-
+display.on_click(handle_click)
 display.run(on_frame)
