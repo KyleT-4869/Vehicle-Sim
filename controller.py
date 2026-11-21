@@ -36,22 +36,77 @@ def handle_click(x, y):
     display.show_marker(x, y)
     autopilot.set_destination(x, y)
 
+def calculate_control_and_throttle():
+    throttle, steering = autopilot.compute_controls(vehicle.x, vehicle.y, vehicle.heading, vehicle.speed)
+    vehicle.set_controls(throttle, steering)
     
-
-
 def on_frame(dt):
     """Called about 60 times per second. dt is the seconds since the last call."""
     if autopilot.has_destination():
-            throttle, steering = autopilot.compute_controls(vehicle.x, vehicle.y, vehicle.heading, vehicle.speed)
-            vehicle.set_controls(throttle, steering)
-    
-            if autopilot.has_arrived(vehicle.x, vehicle.y):
-                autopilot.clear_destination()
-                vehicle.set_controls(0, 0)
-                
+            calculate_control_and_throttle()
+
+    if display.keys.up:
+        autopilot.set_destination(vehicle.x, vehicle.y - 10)
+
+        if display.keys.down:
+            vehicle.set_controls(0,0)
+
+        if display.keys.right:
+            autopilot.set_destination(vehicle.x + 10, vehicle.y - 10)
+
+        if display.keys.left:
+            autopilot.set_destination(vehicle.x - 10, vehicle.y - 10)
+        
+        calculate_control_and_throttle()
+
+    if display.keys.right:
+        autopilot.set_destination(vehicle.x + 10, vehicle.y)
+
+        if display.keys.up:
+            autopilot.set_destination(vehicle.x + 10, vehicle.y - 10)
+
+        if display.keys.down:
+            autopilot.set_destination(vehicle.x + 10, vehicle.y + 10)
+
+        if display.keys.left:
+            autopilot.set_destination(vehicle.x - 10, vehicle.y)
+        
+        calculate_control_and_throttle()
+
+    if display.keys.left:
+        autopilot.set_destination(vehicle.x - 10, vehicle.y)
+
+        if display.keys.up:
+            autopilot.set_destination(vehicle.x - 10, vehicle.y - 10)
+
+        if display.keys.down:
+            autopilot.set_destination(vehicle.x - 10, vehicle.y + 10)
+
+        if display.keys.right:
+            autopilot.set_destination(vehicle.x + 10, vehicle.y)
+
+        calculate_control_and_throttle()
+
+    if display.keys.down:
+        autopilot.set_destination(vehicle.x, vehicle.y + 10)
+
+        if display.keys.up:
+            autopilot.set_destination(vehicle.x, vehicle.y - 10)
+
+        if display.keys.right:
+            autopilot.set_destination(vehicle.x + 10, vehicle.y - 10)
+
+        if display.keys.left:
+            autopilot.set_destination(vehicle.x - 10, vehicle.y + 10)
+
+        calculate_control_and_throttle()
+
     vehicle.step(dt)
     display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
 
+    if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y) :
+        autopilot.clear_destination()
+        vehicle.set_controls(0, 0)
 
 
 display.draw_vehicle(450, 300, 0)
