@@ -26,24 +26,42 @@ from vehicle import Vehicle
 
 # Pick one: 'car', 'boat', 'drone', or 'submarine'.
 VEHICLE_TYPE = "car"
+speed_modifier = 10
 
 display = Display(VEHICLE_TYPE)
 vehicle = Vehicle(VEHICLE_TYPE)
 autopilot = Autopilot()
 
 def handle_click(x, y):
-    display.set_status('you clicked %d, %d' % (x, y))
-    display.show_marker(x, y)
-    autopilot.set_destination(x, y)
+    if display.keys.is_down("shift"):
+        modify_speed("+")
+
+    elif display.keys.is_down("ctrl"):
+        modify_speed("-")
+    else:
+        display.set_status('you clicked %d, %d' % (x, y))
+        display.show_marker(x, y)
+        autopilot.set_destination(x, y)
 
 def calculate_control_and_throttle():
     throttle, steering = autopilot.compute_controls(vehicle.x, vehicle.y, vehicle.heading, vehicle.speed)
     vehicle.set_controls(throttle, steering)
+
+def modify_speed(signal):
+    global speed_modifier
+
+    if signal == "+":
+        speed_modifier += 10
+        print(f"speed modifier increased to {speed_modifier}")
+    
+    elif signal == "-":
+        speed_modifier -= 10
+        print(f"speed modifier decreased to {speed_modifier}")
     
 def on_frame(dt):
     """Called about 60 times per second. dt is the seconds since the last call."""
     if autopilot.has_destination():
-            calculate_control_and_throttle()
+        calculate_control_and_throttle()
 
     if display.keys.up:
         autopilot.set_destination(vehicle.x, vehicle.y - 10)
@@ -94,12 +112,13 @@ def on_frame(dt):
             autopilot.set_destination(vehicle.x, vehicle.y - 10)
 
         if display.keys.right:
-            autopilot.set_destination(vehicle.x + 10, vehicle.y - 10)
+            autopilot.set_destination(vehicle.x + 10, vehicle.y + 10)
 
         if display.keys.left:
             autopilot.set_destination(vehicle.x - 10, vehicle.y + 10)
 
         calculate_control_and_throttle()
+
 
     vehicle.step(dt)
     display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
@@ -107,7 +126,6 @@ def on_frame(dt):
     if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y) :
         autopilot.clear_destination()
         vehicle.set_controls(0, 0)
-
 
 display.draw_vehicle(450, 300, 0)
 display.on_click(handle_click)
