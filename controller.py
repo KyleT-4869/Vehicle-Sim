@@ -26,18 +26,23 @@ from vehicle import Vehicle
 
 # Pick one: 'car', 'boat', 'drone', or 'submarine'.
 VEHICLE_TYPE = "car"
-speed_modifier = 10
+x_speed_modifier = 10
+y_speed_modifier = 10
 
 display = Display(VEHICLE_TYPE)
 vehicle = Vehicle(VEHICLE_TYPE)
 autopilot = Autopilot()
 
 def handle_click(x, y):
-    if display.keys.is_down("shift"):
+    if display.keys.is_down("q"):
         modify_speed("+")
 
-    elif display.keys.is_down("ctrl"):
+    elif display.keys.is_down("e"):
         modify_speed("-")
+
+    elif display.keys.is_down("r"):
+        modify_speed("r")
+    
     else:
         display.set_status('you clicked %d, %d' % (x, y))
         display.show_marker(x, y)
@@ -48,15 +53,24 @@ def calculate_control_and_throttle():
     vehicle.set_controls(throttle, steering)
 
 def modify_speed(signal):
-    global speed_modifier
+    global x_speed_modifier
+    global y_speed_modifier
 
     if signal == "+":
-        speed_modifier += 10
-        print(f"speed modifier increased to {speed_modifier}")
+        x_speed_modifier += 10
+        y_speed_modifier += 10
+        print(f"speed modifiers increased to {x_speed_modifier}")
     
     elif signal == "-":
-        speed_modifier -= 10
-        print(f"speed modifier decreased to {speed_modifier}")
+        x_speed_modifier -= 10
+        y_speed_modifier -= 10
+        print(f"speed modifiers decreased to {x_speed_modifier}")
+
+    elif signal == "r":
+        x_speed_modifier = 10
+        y_speed_modifier = 10
+        print(f"speed modifiers reset back to 10")
+
     
 def on_frame(dt):
     """Called about 60 times per second. dt is the seconds since the last call."""
@@ -64,58 +78,58 @@ def on_frame(dt):
         calculate_control_and_throttle()
 
     if display.keys.up:
-        autopilot.set_destination(vehicle.x, vehicle.y - 10)
+        autopilot.set_destination(vehicle.x, vehicle.y - y_speed_modifier)
 
         if display.keys.down:
-            vehicle.set_controls(0,0)
+            autopilot.set_destination(vehicle.x, vehicle.y + y_speed_modifier)
 
         if display.keys.right:
-            autopilot.set_destination(vehicle.x + 10, vehicle.y - 10)
+            autopilot.set_destination(vehicle.x + x_speed_modifier, vehicle.y - y_speed_modifier)
 
         if display.keys.left:
-            autopilot.set_destination(vehicle.x - 10, vehicle.y - 10)
+            autopilot.set_destination(vehicle.x - x_speed_modifier, vehicle.y - y_speed_modifier)
         
         calculate_control_and_throttle()
 
     if display.keys.right:
-        autopilot.set_destination(vehicle.x + 10, vehicle.y)
+        autopilot.set_destination(vehicle.x + x_speed_modifier, vehicle.y)
 
         if display.keys.up:
-            autopilot.set_destination(vehicle.x + 10, vehicle.y - 10)
+            autopilot.set_destination(vehicle.x + x_speed_modifier, vehicle.y - y_speed_modifier)
 
         if display.keys.down:
-            autopilot.set_destination(vehicle.x + 10, vehicle.y + 10)
+            autopilot.set_destination(vehicle.x + x_speed_modifier, vehicle.y + y_speed_modifier)
 
         if display.keys.left:
-            autopilot.set_destination(vehicle.x - 10, vehicle.y)
+            autopilot.set_destination(vehicle.x - x_speed_modifier, vehicle.y)
         
         calculate_control_and_throttle()
 
     if display.keys.left:
-        autopilot.set_destination(vehicle.x - 10, vehicle.y)
+        autopilot.set_destination(vehicle.x - x_speed_modifier, vehicle.y)
 
         if display.keys.up:
-            autopilot.set_destination(vehicle.x - 10, vehicle.y - 10)
+            autopilot.set_destination(vehicle.x - x_speed_modifier, vehicle.y - y_speed_modifier)
 
         if display.keys.down:
-            autopilot.set_destination(vehicle.x - 10, vehicle.y + 10)
+            autopilot.set_destination(vehicle.x - x_speed_modifier, vehicle.y + y_speed_modifier)
 
         if display.keys.right:
-            autopilot.set_destination(vehicle.x + 10, vehicle.y)
+            autopilot.set_destination(vehicle.x + x_speed_modifier, vehicle.y)
 
         calculate_control_and_throttle()
 
     if display.keys.down:
-        autopilot.set_destination(vehicle.x, vehicle.y + 10)
+        autopilot.set_destination(vehicle.x, vehicle.y + y_speed_modifier)
 
         if display.keys.up:
-            autopilot.set_destination(vehicle.x, vehicle.y - 10)
+            autopilot.set_destination(vehicle.x, vehicle.y - y_speed_modifier)
 
         if display.keys.right:
-            autopilot.set_destination(vehicle.x + 10, vehicle.y + 10)
+            autopilot.set_destination(vehicle.x + x_speed_modifier, vehicle.y + y_speed_modifier)
 
         if display.keys.left:
-            autopilot.set_destination(vehicle.x - 10, vehicle.y + 10)
+            autopilot.set_destination(vehicle.x - x_speed_modifier, vehicle.y + y_speed_modifier)
 
         calculate_control_and_throttle()
 
