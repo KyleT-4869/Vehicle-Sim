@@ -35,10 +35,25 @@ def handle_click(x, y):
     display.set_status('you clicked %d, %d' % (x, y))
     display.show_marker(x, y)
     autopilot.set_destination(x, y)
-    display.draw_vehicle(x, y, 0)
+
+    
+
 
 def on_frame(dt):
     """Called about 60 times per second. dt is the seconds since the last call."""
+    if autopilot.has_destination():
+            throttle, steering = autopilot.compute_controls(vehicle.x, vehicle.y, vehicle.heading, vehicle.speed)
+            vehicle.set_controls(throttle, steering)
+    
+            if autopilot.has_arrived(vehicle.x, vehicle.y):
+                autopilot.clear_destination()
+                vehicle.set_controls(0, 0)
+                
+    vehicle.step(dt)
+    display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
 
+
+
+display.draw_vehicle(450, 300, 0)
 display.on_click(handle_click)
 display.run(on_frame)
