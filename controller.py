@@ -28,6 +28,7 @@ from vehicle import Vehicle
 VEHICLE_TYPE = "car"
 x_speed_modifier = 10
 y_speed_modifier = 10
+clicked_location = False
 
 display = Display(VEHICLE_TYPE)
 vehicle = Vehicle(VEHICLE_TYPE)
@@ -45,6 +46,7 @@ def handle_click(x, y):
     
     else:
         display.set_status('you clicked %d, %d' % (x, y))
+        clicked_location = True
         display.show_marker(x, y)
         autopilot.set_destination(x, y)
 
@@ -59,17 +61,17 @@ def modify_speed(signal):
     if signal == "+":
         x_speed_modifier += 10
         y_speed_modifier += 10
-        print(f"speed modifiers increased to {x_speed_modifier}")
+        display.set_status(f"speed modifiers increased to {x_speed_modifier}")
     
     elif signal == "-":
         x_speed_modifier -= 10
         y_speed_modifier -= 10
-        print(f"speed modifiers decreased to {x_speed_modifier}")
+        display.set_status(f"speed modifiers decreased to {x_speed_modifier}")
 
     elif signal == "r":
         x_speed_modifier = 10
         y_speed_modifier = 10
-        print(f"speed modifiers reset back to 10")
+        display.set_status(f"speed modifiers reset back to 10")
 
     
 def on_frame(dt):
@@ -132,10 +134,27 @@ def on_frame(dt):
             autopilot.set_destination(vehicle.x - x_speed_modifier, vehicle.y + y_speed_modifier)
 
         calculate_control_and_throttle()
-
-
+        
     vehicle.step(dt)
     display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+
+    if vehicle.x > 900:
+        vehicle.place(0, vehicle.y)
+        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+
+    if vehicle.x < 0:
+        vehicle.place(900, vehicle.y)
+        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+
+    if vehicle.y > 600:
+        vehicle.place(vehicle.x, 0)
+        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+
+    if vehicle.y < 0:
+        vehicle.place(vehicle.x, 600)
+        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+
+    display.set_status("vehicle located at %d, %d" % (vehicle.x, vehicle.y))
 
     if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y) :
         autopilot.clear_destination()
