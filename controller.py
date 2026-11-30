@@ -27,32 +27,16 @@ from collections import deque
 
 # Pick one: 'car', 'boat', 'drone', or 'submarine'.
 VEHICLE_TYPE = "car"
+AT_REST = True
+
 x_units = 10
 y_units = 10
 queue = deque()
 
-clicked_movement = False
 
 display = Display(VEHICLE_TYPE)
 vehicle = Vehicle(VEHICLE_TYPE)
 autopilot = Autopilot()
-
-def handle_click(x, y):
-    global clicked_movement
-
-    if display.keys.is_down("q"):
-        modify_units_movement("+")
-
-    elif display.keys.is_down("e"):
-        modify_units_movement("-")
-
-    elif display.keys.is_down("r"):
-        modify_units_movement("r")
-    
-    else:
-        clicked_movement = True
-        display.show_marker(x, y)
-        autopilot.set_destination(x, y)
 
 def calculate_control_and_throttle():
     throttle, steering = autopilot.compute_controls(vehicle.x, vehicle.y, vehicle.heading, vehicle.speed)
@@ -61,9 +45,6 @@ def calculate_control_and_throttle():
 def modify_units_movement(signal):
     global x_units
     global y_units
-
-    if x_units == 520 or y_units == 520:
-        return
     
     if signal == "+":
         x_units += 10
@@ -77,104 +58,121 @@ def modify_units_movement(signal):
         x_units = 10
         y_units = 10
 
+def handle_click(x, y):
+    if display.keys.is_down("q"):
+        modify_units_movement("+")
+
+    elif display.keys.is_down("e"):
+        modify_units_movement("-")
+
+    elif display.keys.is_down("ctrl"):
+        queue.append((x, y))
+
+    elif display.keys.is_down("c"):
+        queue.clear()
     
+    else:
+        display.show_marker(x, y)
+        autopilot.set_destination(x, y)
+
+def interpret_movement_control(directions):
+    temp_x = 0
+    temp_y = 0
+
+    if directions["up"]:
+        temp_y = -abs(y_units)
+
+    if directions["down"]:
+        temp_y = temp_y + y_units
+
+    if directions["right"]:
+        temp_x = x_units
+
+    if directions["left"]:
+        temp_x = temp_x + -abs(x_units)
+
+    # Set the destination of the vehicle
+    autopilot.set_destination(vehicle.x + temp_x, vehicle.y + temp_y)
+
+def translate_movement_control():
+    # [up, down, left, right]
+    directions = {"up": False, "down": False, "left": False, "right": False}
+
+    if display.keys.up:
+        directions["up"] = True
+
+    if display.keys.down:
+        directions["down"] = True
+
+    if display.keys.left:
+        directions["left"] = True
+
+    if display.keys.right:
+        directions["right"] = True
+
+    return directions
+
 def on_frame(dt):
-    """Called about 60 times per second. dt is the seconds since the last call."""
-    global clicked_movement
+    global queue
+    global AT_REST
+
     report = ""
 
-    if clicked_movement and autopilot.has_destination() and not display.keys.up and not display.keys.down and not display.keys.right and not display.keys.left:
-        calculate_control_and_throttle()
-        x, y = autopilot.destination
-        report += f"{VEHICLE_TYPE} is travelling to {x:.0f}, {y:.0f}\n"
+    if AT_REST:
+        # Check for movement key input
+        if display.keys.up or display.keys.down or display.keys.left or display.keys.right:
+            AT_REST = False
 
-    elif display.keys.up or display.keys.down or display.keys.left or display.keys.right:
-        clicked_movement = False
-        if display.keys.up:
-            autopilot.set_destination(vehicle.x, vehicle.y - y_units)
+        # Check if queue has any destination
+        if len(queue) != 0:
+            AT_REST = False
 
-            if display.keys.down:
-                autopilot.set_destination(vehicle.x, vehicle.y + y_units)
+        # Check for mouse click movement
+        if autopilot.has_destination():
+            AT_REST = False
 
-            if display.keys.right:
-                autopilot.set_destination(vehicle.x + x_units, vehicle.y - y_units)
-
-            if display.keys.left:
-                autopilot.set_destination(vehicle.x - x_units, vehicle.y - y_units)
-            
+    if not AT_REST:
+        # Check if vehicle has destination, either from mouse click or previous frame movement control
+        if autopilot.has_destination():
             calculate_control_and_throttle()
 
-        if display.keys.right:
-            autopilot.set_destination(vehicle.x + x_units, vehicle.y)
-
-            if display.keys.up:
-                autopilot.set_destination(vehicle.x + x_units, vehicle.y - y_units)
-
-            if display.keys.down:
-                autopilot.set_destination(vehicle.x + x_units, vehicle.y + y_units)
-
-            if display.keys.left:
-                autopilot.set_destination(vehicle.x - x_units, vehicle.y)
-            
+        if display.keys.up or display.keys.down or display.keys.right or display.keys.left:
+            interpret_movement_control(translate_movement_control())
             calculate_control_and_throttle()
 
-        if display.keys.left:
-            autopilot.set_destination(vehicle.x - x_units, vehicle.y)
-
-            if display.keys.up:
-                autopilot.set_destination(vehicle.x - x_units, vehicle.y - y_units)
-
-            if display.keys.down:
-                autopilot.set_destination(vehicle.x - x_units, vehicle.y + y_units)
-
-            if display.keys.right:
-                autopilot.set_destination(vehicle.x + x_units, vehicle.y)
-
+        if len(queue) != 0 and not display.keys.is_down("ctrl") and not autopilot.has_destination():        
+            x, y = queue.popleft()
+            display.show_marker(x, y)
+            autopilot.set_destination(x, y)
+            report += f"{VEHICLE_TYPE} is moving to {x}, {y}"
             calculate_control_and_throttle()
 
-        if display.keys.down:
-            autopilot.set_destination(vehicle.x, vehicle.y + y_units)
+        vehicle.step(dt)
 
-            if display.keys.up:
-                autopilot.set_destination(vehicle.x, vehicle.y - y_units)
+        if vehicle.x > 900:
+            vehicle.place(0, vehicle.y)
+    
+        if vehicle.x < 0:
+            vehicle.place(900, vehicle.y)
 
-            if display.keys.right:
-                autopilot.set_destination(vehicle.x + x_units, vehicle.y + y_units)
+        if vehicle.y > 600:
+            vehicle.place(vehicle.x, 0)
 
-            if display.keys.left:
-                autopilot.set_destination(vehicle.x - x_units, vehicle.y + y_units)
+        if vehicle.y < 0:
+            vehicle.place(vehicle.x, 600)
 
-            calculate_control_and_throttle()
-
-    display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)    
-    vehicle.step(dt)
-
-    report += f"{VEHICLE_TYPE} is travelling at {vehicle.speed:.0f} speed\n"
-    report += f"{VEHICLE_TYPE} moving by {x_units:.0f} x units, and {y_units:.0f} y units"
-
-    if vehicle.x > 900:
-        vehicle.place(0, vehicle.y)
         display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
 
-    if vehicle.x < 0:
-        vehicle.place(900, vehicle.y)
-        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+        report += f"{VEHICLE_TYPE} is travelling at {vehicle.speed:.0f} speed\n"
+        report += f"{VEHICLE_TYPE} moving by {x_units:.0f} x units, and {y_units:.0f} y units"    
+        display.set_status(report)
 
-    if vehicle.y > 600:
-        vehicle.place(vehicle.x, 0)
-        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+        if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
+            vehicle.stop()
+            autopilot.clear_destination()
+            display.hide_marker()
+            AT_REST = True
 
-    if vehicle.y < 0:
-        vehicle.place(vehicle.x, 600)
-        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
-
-    display.set_status(report)
-
-    if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y) :
-        autopilot.clear_destination()
-        vehicle.stop()
-        display.hide_marker()
-        clicked_movement = False
 
 display.draw_vehicle(450, 300, 0)
 display.on_click(handle_click)
