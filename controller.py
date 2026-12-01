@@ -29,10 +29,10 @@ from collections import deque
 VEHICLE_TYPE = "car"
 AT_REST = True
 
-x_units = 10
-y_units = 10
+x_units = 50
+y_units = 50
 queue = deque()
-
+out_of_bounds_option = 1
 
 display = Display(VEHICLE_TYPE)
 vehicle = Vehicle(VEHICLE_TYPE)
@@ -58,22 +58,33 @@ def modify_units_movement(signal):
         x_units = 10
         y_units = 10
 
-def handle_click(x, y):
-    if display.keys.is_down("q"):
-        modify_units_movement("+")
+def out_of_bounds_handler():
+    handle_right_boundary = 0
+    handle_left_boundary = 0
+    handle_top_boundary = 0
+    handle_bottom_boundary = 0
 
-    elif display.keys.is_down("e"):
-        modify_units_movement("-")
+    # Normal
+    if out_of_bounds_option == 1:
+        handle_right_boundary = 900
+        handle_bottom_boundary = 600
+    # Snake game 
+    elif out_of_bounds_option == 2:
+        handle_left_boundary = 900
+        handle_top_boundary = 600
 
-    elif display.keys.is_down("ctrl"):
-        queue.append((x, y))
+    if vehicle.x > 900:
+        vehicle.place(handle_right_boundary, vehicle.y)
 
-    elif display.keys.is_down("c"):
-        queue.clear()
+    if vehicle.x < 0:
+        vehicle.place(handle_left_boundary, vehicle.y)
+
+    if vehicle.y > 600:
+        vehicle.place(vehicle.x, handle_bottom_boundary)
+
+    if vehicle.y < 0:
+        vehicle.place(vehicle.x, handle_top_boundary)
     
-    else:
-        display.show_marker(x, y)
-        autopilot.set_destination(x, y)
 
 def interpret_movement_control(directions):
     temp_x = 0
@@ -112,6 +123,35 @@ def translate_movement_control():
 
     return directions
 
+
+def handle_click(x, y):
+    global out_of_bounds_option
+
+    if display.keys.is_down("q"):
+        modify_units_movement("+")
+        display.set_status(f"{VEHICLE_TYPE} moving by {x_units:.0f} x units, and {y_units:.0f} y units")
+
+    elif display.keys.is_down("e"):
+        modify_units_movement("-")
+        display.set_status(f"{VEHICLE_TYPE} moving by {x_units:.0f} x units, and {y_units:.0f} y units")
+
+    elif display.keys.is_down("ctrl"):
+        queue.append((x, y))
+
+    elif display.keys.is_down("c"):
+        queue.clear() 
+
+    elif display.keys.is_down("b"):
+        if out_of_bounds_option == 2:
+            out_of_bounds_option = 1
+        else:
+            out_of_bounds_option += 1
+
+    else:
+        display.show_marker(x, y)
+        autopilot.set_destination(x, y)
+
+
 def on_frame(dt):
     global queue
     global AT_REST
@@ -149,17 +189,7 @@ def on_frame(dt):
 
         vehicle.step(dt)
 
-        if vehicle.x > 900:
-            vehicle.place(0, vehicle.y)
-    
-        if vehicle.x < 0:
-            vehicle.place(900, vehicle.y)
-
-        if vehicle.y > 600:
-            vehicle.place(vehicle.x, 0)
-
-        if vehicle.y < 0:
-            vehicle.place(vehicle.x, 600)
+        out_of_bounds_handler()
 
         display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
 
@@ -172,7 +202,6 @@ def on_frame(dt):
             autopilot.clear_destination()
             display.hide_marker()
             AT_REST = True
-
 
 display.draw_vehicle(450, 300, 0)
 display.on_click(handle_click)
