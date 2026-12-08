@@ -24,16 +24,20 @@ from autopilot import Autopilot
 from display import Display
 from vehicle import Vehicle
 from collections import deque
+from state import State
+from report import Report
 
 # Pick one: 'car', 'boat', 'drone', or 'submarine'.
 VEHICLE_TYPE = "car"
-AT_REST = True
 
 x_units = 50
 y_units = 50
 queue = deque()
 out_of_bounds_option = 1
+previously_pressed = False
 
+report = Report()
+state = State()
 display = Display(VEHICLE_TYPE)
 vehicle = Vehicle(VEHICLE_TYPE)
 autopilot = Autopilot()
@@ -86,7 +90,7 @@ def out_of_bounds_handler():
         vehicle.place(vehicle.x, handle_top_boundary)
     
 
-def interpret_movement_control(directions):
+def execute_movement_control(directions):
     temp_x = 0
     temp_y = 0
 
@@ -126,20 +130,24 @@ def translate_movement_control():
 
 def handle_click(x, y):
     global out_of_bounds_option
+    global notifications
 
     if display.keys.is_down("q"):
         modify_units_movement("+")
-        display.set_status(f"{VEHICLE_TYPE} moving by {x_units:.0f} x units, and {y_units:.0f} y units")
 
     elif display.keys.is_down("e"):
         modify_units_movement("-")
-        display.set_status(f"{VEHICLE_TYPE} moving by {x_units:.0f} x units, and {y_units:.0f} y units")
 
     elif display.keys.is_down("ctrl"):
         queue.append((x, y))
+        report.set_general_message(f"Point ({x}, {y}) added to queue\n")
 
     elif display.keys.is_down("c"):
-        queue.clear() 
+        queue.clear()
+        report.set_general_message(f"Queue has been cleared\n")
+
+    elif display.keys.is_down("space"):
+        state.set_QUEUE_MOVEMENT()
 
     elif display.keys.is_down("b"):
         if out_of_bounds_option == 2:
@@ -148,60 +156,116 @@ def handle_click(x, y):
             out_of_bounds_option += 1
 
     else:
+        state.set_CLICK_MOVEMENT()
         display.show_marker(x, y)
         autopilot.set_destination(x, y)
 
+def report_status():
+    vehicle_status = ""
 
+    if state.is_AT_REST():
+        vehicle_status += f"{VEHICLE_TYPE} is at rest\n"
+
+    else:
+        vehicle_status += f"Speed of {VEHICLE_TYPE}: {vehicle.speed:.0f}\n"
+        
+        if state.is_KEY_MOVEMENT():
+            vehicle_status += f"{VEHICLE_TYPE} is moving by {x_units:.0f} x units, {y_units:.0f} y units\n"
+
+        elif state.is_CLICK_MOVEMENT() or state.is_QUEUE_MOVEMENT():
+            if autopilot.has_destination():
+                x, y = autopilot.destination
+                vehicle_status += f"{VEHICLE_TYPE} is travelling to {x}, {y}\n"
+
+    report.set_vehicle_status(vehicle_status)
+
+    display.set_status(report.compile_report())
+
+def move_vehicle(dt):
+    vehicle.step(dt)
+
+    out_of_bounds_handler()
+
+    display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+
+    report_status()
+
+    
 def on_frame(dt):
     global queue
-    global AT_REST
+    global previously_pressed
+    global notifications
 
-    report = ""
+    currently_pressed = (
+        display.keys.up
+        or display.keys.down
+        or display.keys.right
+        or display.keys.left
+    )
 
-    if AT_REST:
-        # Check for movement key input
-        if display.keys.up or display.keys.down or display.keys.left or display.keys.right:
-            AT_REST = False
+    if state.is_AT_REST():
+        vehicle.stop()
+        autopilot.clear_destination()
+        report_status()
+        
+        if currently_pressed:
+            state.set_KEY_MOVEMENT()
 
-        # Check if queue has any destination
-        if len(queue) != 0:
-            AT_REST = False
+    if not state.is_AT_REST():
+        if state.is_KEY_MOVEMENT():
+            if previously_pressed and not currently_pressed:
+                previously_pressed = currently_pressed
+                state.set_AT_REST()
+                report_status()
+            
+            else:
+                if currently_pressed:
+                    execute_movement_control(translate_movement_control())
+                    calculate_control_and_throttle()
 
-        # Check for mouse click movement
-        if autopilot.has_destination():
-            AT_REST = False
+                previously_pressed = currently_pressed
 
-    if not AT_REST:
-        # Check if vehicle has destination, either from mouse click or previous frame movement control
-        if autopilot.has_destination():
-            calculate_control_and_throttle()
+                move_vehicle(dt)
 
-        if display.keys.up or display.keys.down or display.keys.right or display.keys.left:
-            interpret_movement_control(translate_movement_control())
-            calculate_control_and_throttle()
+                if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
+                    state.set_AT_REST()
 
-        if len(queue) != 0 and not display.keys.is_down("ctrl") and not autopilot.has_destination():        
-            x, y = queue.popleft()
-            display.show_marker(x, y)
-            autopilot.set_destination(x, y)
-            report += f"{VEHICLE_TYPE} is moving to {x}, {y}"
-            calculate_control_and_throttle()
+        if state.is_CLICK_MOVEMENT():
+            if currently_pressed:
+                state.set_KEY_MOVEMENT()
 
-        vehicle.step(dt)
+            else: 
+                if autopilot.has_destination():
+                    calculate_control_and_throttle()
 
-        out_of_bounds_handler()
+                move_vehicle(dt)
 
-        display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+                if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
+                    display.hide_marker()
+                    state.set_AT_REST()
 
-        report += f"{VEHICLE_TYPE} is travelling at {vehicle.speed:.0f} speed\n"
-        report += f"{VEHICLE_TYPE} moving by {x_units:.0f} x units, and {y_units:.0f} y units"    
-        display.set_status(report)
+        if state.is_QUEUE_MOVEMENT():
+            if currently_pressed:
+                state.set_KEY_MOVEMENT()
+            
+            else:
+                if len(queue) == 0 and not autopilot.has_destination():
+                    state.set_AT_REST()
+                    report.set_general_message("Queue is empty\n")
 
-        if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
-            vehicle.stop()
-            autopilot.clear_destination()
-            display.hide_marker()
-            AT_REST = True
+                else:
+                    if not autopilot.has_destination():
+                        x, y = queue.popleft()
+                        display.show_marker(x, y)
+                        autopilot.set_destination(x, y)
+                                        
+                    calculate_control_and_throttle()
+                    move_vehicle(dt)
+
+                    if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
+                        vehicle.stop()
+                        autopilot.clear_destination()
+                        display.hide_marker()
 
 display.draw_vehicle(450, 300, 0)
 display.on_click(handle_click)
