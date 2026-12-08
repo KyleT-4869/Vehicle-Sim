@@ -1,0 +1,71 @@
+from collections import deque
+
+class NavAssist:
+    def __init__(self): 
+        self._x_target_offset = 30
+        self._y_target_offset = 30
+        self._visited = []
+        self._destination_queue = deque()
+
+    def modify_x_offset(self, action):
+        if action == "+":
+            if self._x_target_offset == 100:
+                return
+            else:
+                self._x_target_offset += 10
+
+        elif action == "-":
+            if self._x_target_offset == 0:
+                return
+            else:
+                self._x_target_offset -= 10
+
+    def modify_y_offset(self, action):
+        if action == "+":
+            if self._y_target_offset == 100:
+                return
+            else:
+                self._y_target_offset += 10
+
+        elif action == "-":
+            if self._y_target_offset == 0:
+                return
+            else:
+                self._y_target_offset -= 10
+
+    def modify_x_y(self, action):
+        self.modify_x_offset(action)
+        self.modify_y_offset(action)
+
+    def get_x_offset(self):
+        return self._x_target_offset
+
+    def get_y_offset(self):
+        return self._y_target_offset
+
+    def add_to_visited(self, destination):
+        self._visited.append(destination)
+
+    def get_destination_from_visited(self):
+        return self._visited[-1]
+
+    def remove_from_visited(self):
+        self._visited.pop()
+
+    def add_to_destination_queue(self, destination):
+        self._destination_queue.append(destination)
+
+    def get_destination_from_queue(self):
+        return self._destination_queue[0]
+
+    def remove_from_destination_queue(self):
+        self._destination_queue.popleft()
+
+    def get_destination_queue(self):
+        return self._destination_queue
+
+    def get_visited(self):
+        return self._visited
+
+    def clear_destination_queue(self):
+        self._destination_queue.clear()

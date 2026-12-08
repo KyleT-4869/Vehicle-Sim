@@ -1,4 +1,5 @@
 import time
+
 class Report:
     def __init__(self):
         self._general_messages = {}
