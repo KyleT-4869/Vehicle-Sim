@@ -4,12 +4,14 @@ class State:
         self._KEY_MOVEMENT = False
         self._CLICK_MOVEMENT = False
         self._QUEUE_MOVEMENT = False
+        self._RETRACE_MOVEMENT = False
 
     def set_AT_REST(self):
         self._AT_REST = True
         self._KEY_MOVEMENT = False
         self._CLICK_MOVEMENT = False
         self._QUEUE_MOVEMENT = False
+        self._RETRACE_MOVEMENT = False
 
     def set_KEY_MOVEMENT(self):
         self._KEY_MOVEMENT = True
@@ -30,6 +32,15 @@ class State:
             return
         else:
             self._QUEUE_MOVEMENT = True
+            self._RETRACE_MOVEMENT = False
+            self._AT_REST = False
+
+    def set_RETRACE_MOVEMENT(self):
+        if self._KEY_MOVEMENT or self._CLICK_MOVEMENT:
+            return
+        else:
+            self._RETRACE_MOVEMENT = True
+            self._QUEUE_MOVEMENT = False
             self._AT_REST = False
 
     def is_AT_REST(self):
@@ -43,3 +54,6 @@ class State:
 
     def is_QUEUE_MOVEMENT(self):
         return self._QUEUE_MOVEMENT
+
+    def is_RETRACE_MOVEMENT(self):
+        return self._RETRACE_MOVEMENT

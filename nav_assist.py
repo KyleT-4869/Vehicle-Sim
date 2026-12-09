@@ -69,3 +69,15 @@ class NavAssist:
 
     def clear_destination_queue(self):
         self._destination_queue.clear()
+
+    def get_destination_queue_length(self):
+        return len(self._destination_queue)
+
+    def get_visited_length(self):
+        return len(self._visited)
+
+    def get_destination_from_visited(self):
+        return self._visited[-1]
+
+    def remove_from_visited(self):
+        self._visited.pop()

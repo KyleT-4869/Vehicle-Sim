@@ -29,7 +29,7 @@ from report import Report
 from nav_assist import NavAssist
 
 # Pick one: 'car', 'boat', 'drone', or 'submarine'.
-VEHICLE_TYPE = "car"
+VEHICLE_TYPE = "boat"
 
 out_of_bounds_option = 1
 previously_pressed = False
@@ -44,7 +44,6 @@ nav_assist = NavAssist()
 def calculate_control_and_throttle():
     throttle, steering = autopilot.compute_controls(vehicle.x, vehicle.y, vehicle.heading, vehicle.speed)
     vehicle.set_controls(throttle, steering)
-
 
 def out_of_bounds_handler():
     handle_right_boundary = 0
@@ -117,8 +116,10 @@ def handle_click(x, y):
 
     if display.keys.is_down("q"):
         nav_assist.modify_x_y("+")
+        report.set_general_message(f"{VEHICLE_TYPE} movement target offsets increased to: X = {nav_assist.get_x_offset():.0f}, Y = {nav_assist.get_y_offset():.0f}\n")
 
     elif display.keys.is_down("e"):
+        report.set_general_message(f"{VEHICLE_TYPE} movement target offsets decreased to: X = {nav_assist.get_x_offset():.0f}, Y = {nav_assist.get_y_offset():.0f}\n")
         nav_assist.modify_x_y("-")
 
     elif display.keys.is_down("ctrl"):
@@ -131,6 +132,9 @@ def handle_click(x, y):
 
     elif display.keys.is_down("space"):
         state.set_QUEUE_MOVEMENT()
+
+    elif display.keys.is_down("g"):
+        state.set_RETRACE_MOVEMENT()
 
     elif display.keys.is_down("b"):
         if out_of_bounds_option == 2:
@@ -160,6 +164,9 @@ def report_status():
                 x, y = autopilot.destination
                 vehicle_status += f"{VEHICLE_TYPE} is travelling to {x}, {y}\n"
 
+        elif state.is_RETRACE_MOVEMENT():
+            vehicle_status += f"{VEHICLE_TYPE} is retracing it's movement"
+
     report.set_vehicle_status(vehicle_status)
 
     display.set_status(report.compile_report())
@@ -171,13 +178,14 @@ def move_vehicle(dt):
 
     display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
 
+    if state.is_KEY_MOVEMENT():
+        nav_assist.add_to_visited((vehicle.x, vehicle.y))
+
     report_status()
 
     
 def on_frame(dt):
-    global queue
     global previously_pressed
-    global notifications
 
     currently_pressed = (
         display.keys.up
@@ -232,7 +240,7 @@ def on_frame(dt):
                 state.set_KEY_MOVEMENT()
             
             else:
-                if len(nav_assist.get_destination_queue()) == 0 and not autopilot.has_destination():
+                if nav_assist.get_destination_queue_length() == 0 and not autopilot.has_destination():
                     state.set_AT_REST()
                     report.set_general_message("Queue is empty\n")
 
@@ -250,6 +258,36 @@ def on_frame(dt):
                         vehicle.stop()
                         autopilot.clear_destination()
                         display.hide_marker()
+
+        if state.is_RETRACE_MOVEMENT():
+            if currently_pressed:
+                state.set_KEY_MOVEMENT()
+
+            else:
+                if nav_assist.get_visited_length() == 0 and not autopilot.has_destination():
+                    state.set_AT_REST()
+                    report.set_general_message(f"{VEHICLE_TYPE} has finished retracing it's step")
+
+                else:
+                    if not autopilot.has_destination():
+                        x, y = nav_assist.get_destination_from_visited()
+                        autopilot.set_destination(x, y)
+
+                    calculate_control_and_throttle()
+                    move_vehicle(dt)
+
+                    if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
+                        nav_assist.remove_from_visited()
+
+                        if nav_assist.get_visited_length() != 0:
+                            x,y = nav_assist.get_destination_from_visited()
+                            autopilot.set_destination(x, y)
+                        
+                        else:
+                            vehicle.stop()
+                            autopilot.clear_destination()
+
+                        
 
 display.draw_vehicle(450, 300, 0)
 display.on_click(handle_click)
