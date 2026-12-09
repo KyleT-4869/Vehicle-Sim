@@ -18,6 +18,7 @@ class State:
         self._AT_REST = False
         self._CLICK_MOVEMENT = False
         self._QUEUE_MOVEMENT = False
+        self._RETRACE_MOVEMENT = False
 
     def set_CLICK_MOVEMENT(self):
         if self._KEY_MOVEMENT:
@@ -25,6 +26,7 @@ class State:
         else:
             self._CLICK_MOVEMENT = True
             self._QUEUE_MOVEMENT = False
+            self._RETRACE_MOVEMENT = False
             self._AT_REST = False
 
     def set_QUEUE_MOVEMENT(self):

@@ -93,7 +93,6 @@ def execute_movement_control(directions):
     autopilot.set_destination(vehicle.x + temp_x, vehicle.y + temp_y)
 
 def translate_movement_control():
-    # [up, down, left, right]
     directions = {"up": False, "down": False, "left": False, "right": False}
 
     if display.keys.up:

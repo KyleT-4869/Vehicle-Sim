@@ -53,3 +53,10 @@ Replace this section with your answers before you submit.
 - Known problems:
 - What you would do next with more time:
 - Resources you used (documentation, tutorials, AI tools, anything else):
+
+- I chose the boat and the submarine, and the reason is because SeeByte is a marine focused company.
+- Assuming that the key in question is a movement key (up, down, left, right), the vehicle will abandon it's original clicked point and go to where the user directs it to instead.
+- When the vehicle arrives at a clicked point, it enters the AT_REST state and cease all movement until given new command.
+- I implemented two different ways to handle when a vehicle arrive at the edge of the world:
+  1: The vehicle stops there and can't proceed pass that point.
+  2: The vehicle reappear on the opposite side just like in that game "Snake"
