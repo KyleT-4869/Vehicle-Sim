@@ -60,3 +60,9 @@ Replace this section with your answers before you submit.
 - I implemented two different ways to handle when a vehicle arrive at the edge of the world:
   1: The vehicle stops there and can't proceed pass that point.
   2: The vehicle reappear on the opposite side just like in that game "Snake"
+- Known problems: Still in the midst of debugging, WILL UPDATE LATER
+- What I would do more next time: still time to add features, UPDATE LATER
+- Resources used:
+  . ChatGPT: debugging and general questions
+  . GeeksforGeeks
+  . Python documentation
