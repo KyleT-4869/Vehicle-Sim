@@ -23,8 +23,8 @@ Run this file to start the simulation:  python controller.py
 from autopilot import Autopilot
 from display import Display
 from vehicle import Vehicle
-from collections import deque
 from state import State
+from state import MovementState
 from report import Report
 from nav_assist import NavAssist
 
@@ -109,6 +109,19 @@ def translate_movement_control():
 
     return directions
 
+def state_transition_handler(next_state):
+    if state.get_current_state() == next_state:
+        return
+    
+    else:
+        state.set_state(next_state)
+
+        if state.is_QUEUE_MOVEMENT(True) or state.is_CLICK_MOVEMENT(True):
+            display.hide_marker()
+
+        vehicle.stop()
+        autopilot.clear_destination()
+
 
 def handle_click(x, y):
     global out_of_bounds_option
@@ -118,9 +131,9 @@ def handle_click(x, y):
         report.set_general_message(f"{VEHICLE_TYPE} movement target offsets increased to: X = {nav_assist.get_x_offset():.0f}, Y = {nav_assist.get_y_offset():.0f}\n")
 
     elif display.keys.is_down("e"):
-        report.set_general_message(f"{VEHICLE_TYPE} movement target offsets decreased to: X = {nav_assist.get_x_offset():.0f}, Y = {nav_assist.get_y_offset():.0f}\n")
         nav_assist.modify_x_y("-")
-
+        report.set_general_message(f"{VEHICLE_TYPE} movement target offsets decreased to: X = {nav_assist.get_x_offset():.0f}, Y = {nav_assist.get_y_offset():.0f}\n")
+        
     elif display.keys.is_down("ctrl"):
         nav_assist.add_to_destination_queue((x, y))
         report.set_general_message(f"Point ({x}, {y}) added to queue\n")
@@ -150,20 +163,10 @@ def handle_click(x, y):
 
         
     elif display.keys.is_down("space"):
-        
-        if not state.is_QUEUE_MOVEMENT():
-            state.set_QUEUE_MOVEMENT()
-
-            if autopilot.has_destination():
-                autopilot.clear_destination()
+        state_transition_handler(MovementState.QUEUE_MOVEMENT)
 
     elif display.keys.is_down("g"):
-        
-        if not state.is_RETRACE_MOVEMENT():
-            state.set_RETRACE_MOVEMENT()
-
-            if autopilot.has_destination():
-                autopilot.clear_destination()
+        state_transition_handler(MovementState.RETRACE_MOVEMENT)
 
     elif display.keys.is_down("b"):
         
@@ -174,9 +177,14 @@ def handle_click(x, y):
             out_of_bounds_option += 1
 
     else:
-        state.set_CLICK_MOVEMENT()
-        display.show_marker(x, y)
-        autopilot.set_destination(x, y)
+        
+        if state.is_KEY_MOVEMENT():
+            report.set_general_message(f"{VEHICLE_TYPE} is being manually controlled.\n")
+        
+        else:
+            state_transition_handler(MovementState.CLICK_MOVEMENT)
+            display.show_marker(x, y)
+            autopilot.set_destination(x, y)
 
 def report_status():
     vehicle_status = ""
@@ -229,12 +237,10 @@ def on_frame(dt):
     )
 
     if state.is_AT_REST():
-        vehicle.stop()
-        autopilot.clear_destination()
         report_status()
         
         if currently_pressed:
-            state.set_KEY_MOVEMENT()
+            state_transition_handler(MovementState.KEY_MOVEMENT)
 
     if not state.is_AT_REST():
         
@@ -242,7 +248,7 @@ def on_frame(dt):
             
             if previously_pressed and not currently_pressed:
                 previously_pressed = currently_pressed
-                state.set_AT_REST()
+                state_transition_handler(MovementState.AT_REST)
                 report_status()
             
             else:
@@ -256,12 +262,12 @@ def on_frame(dt):
                 move_vehicle(dt)
 
                 if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
-                    state.set_AT_REST()
+                    state_transition_handler(MovementState.AT_REST)
 
         if state.is_CLICK_MOVEMENT():
             
             if currently_pressed:
-                state.set_KEY_MOVEMENT()
+                state_transition_handler(MovementState.KEY_MOVEMENT)
 
             else: 
                 
@@ -271,18 +277,17 @@ def on_frame(dt):
                 move_vehicle(dt)
 
                 if autopilot.has_destination() and autopilot.has_arrived(vehicle.x, vehicle.y):
-                    display.hide_marker()
-                    state.set_AT_REST()
+                    state_transition_handler(MovementState.AT_REST)
 
         if state.is_QUEUE_MOVEMENT():
 
             if currently_pressed:
-                state.set_KEY_MOVEMENT()
+                state_transition_handler(MovementState.KEY_MOVEMENT)
             
             else:
 
                 if nav_assist.get_destination_queue_length() == 0 and not autopilot.has_destination():
-                    state.set_AT_REST()
+                    state_transition_handler(MovementState.AT_REST)
                     report.set_general_message("Queue is empty\n")
 
                 else:
@@ -304,12 +309,12 @@ def on_frame(dt):
         if state.is_RETRACE_MOVEMENT():
             
             if currently_pressed:
-                state.set_KEY_MOVEMENT()
+                state_transition_handler(MovementState.KEY_MOVEMENT)
 
             else:
                 
                 if nav_assist.get_visited_length() == 0 and not autopilot.has_destination():
-                    state.set_AT_REST()
+                    state_transition_handler(MovementState.AT_REST)
                     report.set_general_message(f"{VEHICLE_TYPE} has finished retracing it's step")
 
                 else:

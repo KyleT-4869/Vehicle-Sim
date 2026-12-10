@@ -12,40 +12,12 @@ class State:
         self._current_state = MovementState.AT_REST
         self._previous_state = MovementState.AT_REST
 
-    def set_AT_REST(self):
-        if self.is_AT_REST():
+    def set_state(self, next_state):
+        if self._current_state == next_state:
             return
-        else:
-            self._previous_state = self._current_state
-            self._current_state = MovementState.AT_REST
 
-    def set_KEY_MOVEMENT(self):
-        if self.is_KEY_MOVEMENT():
-            return
-        else:
-            self._previous_state = self._current_state
-            self._current_state = MovementState.KEY_MOVEMENT
-
-    def set_CLICK_MOVEMENT(self):
-        if self.is_CLICK_MOVEMENT():
-            return
-        else:
-            self._previous_state = self._current_state
-            self._current_state = MovementState.CLICK_MOVEMENT
-
-    def set_QUEUE_MOVEMENT(self):
-        if self.is_QUEUE_MOVEMENT():
-            return
-        else:
-            self._previous_state = self._current_state
-            self._current_state = MovementState.QUEUE_MOVEMENT
-
-    def set_RETRACE_MOVEMENT(self):
-        if self.is_RETRACE_MOVEMENT():
-            return
-        else:
-            self._previous_state = self._current_state
-            self._current_state = MovementState.RETRACE_MOVEMENT
+        self._previous_state = self._current_state
+        self._current_state = next_state
 
     def get_current_state(self):
         return self._current_state
