@@ -26,7 +26,6 @@ class State:
             self._previous_state = self._current_state
             self._current_state = MovementState.KEY_MOVEMENT
 
-
     def set_CLICK_MOVEMENT(self):
         if self.is_CLICK_MOVEMENT():
             return
