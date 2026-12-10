@@ -126,8 +126,26 @@ def handle_click(x, y):
         report.set_general_message(f"Point ({x}, {y}) added to queue\n")
 
     elif display.keys.is_down("c"):
-        nav_assist.clear_destination_queue()
-        report.set_general_message(f"Queue has been cleared\n")
+        if display.keys.is_down("x") and display.keys.is_down("v"):
+            report.set_general_message(f"Command not accepted\n")
+
+        elif display.keys.is_down("x"):
+            if autopilot.has_destination() and state.is_QUEUE_MOVEMENT():
+                autopilot.clear_destination()
+
+            nav_assist.clear_destination_queue()
+
+            report.set_general_message(f"Queue has been cleared\n")
+
+        elif display.keys.is_down("v"):
+            if autopilot.has_destination() and state.is_RETRACE_MOVEMENT():
+                autopilot.clear_destination()
+
+            nav_assist.clear_visited()
+
+            report.set_general_message(f"Movement data has been cleared\n")
+
+        
 
     elif display.keys.is_down("space"):
         state.set_QUEUE_MOVEMENT()
