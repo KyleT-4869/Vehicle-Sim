@@ -10,33 +10,77 @@ class MovementState(Enum):
 class State:
     def __init__(self):
         self._current_state = MovementState.AT_REST
+        self._previous_state = MovementState.AT_REST
 
     def set_AT_REST(self):
-        self._current_state = MovementState.AT_REST
+        if self.is_AT_REST():
+            return
+        else:
+            self._previous_state = self._current_state
+            self._current_state = MovementState.AT_REST
 
     def set_KEY_MOVEMENT(self):
-        self._current_state = MovementState.KEY_MOVEMENT
+        if self.is_KEY_MOVEMENT():
+            return
+        else:
+            self._previous_state = self._current_state
+            self._current_state = MovementState.KEY_MOVEMENT
+
 
     def set_CLICK_MOVEMENT(self):
-        self._current_state = MovementState.CLICK_MOVEMENT
+        if self.is_CLICK_MOVEMENT():
+            return
+        else:
+            self._previous_state = self._current_state
+            self._current_state = MovementState.CLICK_MOVEMENT
 
     def set_QUEUE_MOVEMENT(self):
-        self._current_state = MovementState.QUEUE_MOVEMENT
+        if self.is_QUEUE_MOVEMENT():
+            return
+        else:
+            self._previous_state = self._current_state
+            self._current_state = MovementState.QUEUE_MOVEMENT
 
     def set_RETRACE_MOVEMENT(self):
-        self._current_state = MovementState.RETRACE_MOVEMENT
+        if self.is_RETRACE_MOVEMENT():
+            return
+        else:
+            self._previous_state = self._current_state
+            self._current_state = MovementState.RETRACE_MOVEMENT
 
-    def is_AT_REST(self):
-        return self._current_state == MovementState.AT_REST
+    def get_current_state(self):
+        return self._current_state
 
-    def is_KEY_MOVEMENT(self):
-        return self._current_state == MovementState.KEY_MOVEMENT
+    def get_previous_state(self):
+        return self._previous_state
 
-    def is_CLICK_MOVEMENT(self):
-        return self._current_state == MovementState.CLICK_MOVEMENT
+    def is_AT_REST(self, previous=False):
+        if not previous:
+            return self._current_state == MovementState.AT_REST
+        else:
+            return self._previous_state == MovementState.AT_REST
 
-    def is_QUEUE_MOVEMENT(self):
-        return self._current_state == MovementState.QUEUE_MOVEMENT
-
-    def is_RETRACE_MOVEMENT(self):
-        return self._current_state == MovementState.RETRACE_MOVEMENT
+    def is_KEY_MOVEMENT(self, previous=False):
+        if not previous:
+            return self._current_state == MovementState.KEY_MOVEMENT
+        else:
+            return self._previous_state == MovementState.KEY_MOVEMENT
+        
+    def is_CLICK_MOVEMENT(self, previous=False):
+        if not previous:
+            return self._current_state == MovementState.CLICK_MOVEMENT
+        else:
+            return self._previous_state == MovementState.CLICK_MOVEMENT
+        
+    def is_QUEUE_MOVEMENT(self, previous=False):
+        if not previous:
+            return self._current_state == MovementState.QUEUE_MOVEMENT
+        else:
+            return self._previous_state == MovementState.QUEUE_MOVEMENT
+        
+    def is_RETRACE_MOVEMENT(self, previous=False):
+        if not previous:
+            return self._current_state == MovementState.RETRACE_MOVEMENT
+        else:
+            return self._previous_state == MovementState.RETRACE_MOVEMENT
+        
