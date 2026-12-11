@@ -45,23 +45,23 @@ change it. Tell us what you would change, and why, in your notes.
 
 Replace this section with your answers before you submit.
 
-- Which vehicle did you choose, and why?
-- What happens when the user presses a key while the vehicle is on its way to
-  a clicked point?
-- What happens when the vehicle arrives at a clicked point?
-- What happens at the edge of the world?
-- Known problems:
-- What you would do next with more time:
-- Resources you used (documentation, tutorials, AI tools, anything else):
-
 - I chose the boat and the submarine, and the reason is because SeeByte is a marine focused company.
 - Assuming that the key in question is a movement key (up, down, left, right), the vehicle will abandon it's original clicked point and go to where the user directs it to instead.
 - When the vehicle arrives at a clicked point, it enters the AT_REST state and cease all movement until given new command.
 - I implemented two different ways to handle when a vehicle arrive at the edge of the world:
   1: The vehicle stops there and can't proceed pass that point.
-  2: The vehicle reappear on the opposite side just like in that game "Snake"
-- Known problems: Still in the midst of debugging, WILL UPDATE LATER
-- What I would do more next time: still time to add features, UPDATE LATER
+  2: The vehicle reappear on the opposite side just like in that game "Snake".
+- Known problems: 
+  1: RETRACE_MOVEMENT speed is limited because of it's design.
+  2: If vehicle runs for too long, the features implemented for RETRACE_MOVEMENT will eventually take up a lot of memory.
+  3: KEY_MOVEMENT input handling leaves room for improvement.
+  4: Vehicle speed and momentum when out of bounds is not preserved.
+
+- What I would do more next time: 
+  1: Come up with a better key board movement handling, similar to how one would drive a car.
+  2: Add in a "Log" class to document all of the vehicle's state and where's it has travelled.
+  3: The world dimension, its' WIDTH and HEIGHT are currently hard coded, come up with a way to make it dynamic.
+
 - Resources used:
   . ChatGPT: debugging and general questions
   . GeeksforGeeks

@@ -28,7 +28,7 @@ from report import Report
 from nav_assist import NavAssist
 
 # Pick one: 'car', 'boat', 'drone', or 'submarine'.
-VEHICLE_TYPE = "boat"
+VEHICLE_TYPE = "car"
 
 out_of_bounds_option = 1
 previously_pressed = False
