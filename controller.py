@@ -159,12 +159,22 @@ def handle_click(x, y):
             nav_assist.clear_visited()
 
             report.set_general_message(f"Movement data has been cleared\n")
-        
+    
     elif display.keys.is_down("space"):
-        state_transition_handler(MovementState.QUEUE_MOVEMENT)
+        
+        if state.is_KEY_MOVEMENT():
+            report.set_general_message(f"{VEHICLE_TYPE} is being manually controlled\n")
+        
+        else:
+            state_transition_handler(MovementState.QUEUE_MOVEMENT)
 
-    elif display.keys.is_down("g"):
-        state_transition_handler(MovementState.RETRACE_MOVEMENT)
+    elif display.keys.is_down("z"):
+        
+        if state.is_KEY_MOVEMENT():
+            report.set_general_message(f"{VEHICLE_TYPE} is being manually controlled\n")
+
+        else:
+            state_transition_handler(MovementState.RETRACE_MOVEMENT)
 
     elif display.keys.is_down("b"):
         
@@ -173,6 +183,12 @@ def handle_click(x, y):
         
         else:
             out_of_bounds_option += 1
+
+        if out_of_bounds_option == 1:
+            report.set_general_message(f"{VEHICLE_TYPE} will now stop at the boundaries.\n")
+
+        elif out_of_bounds_option == 2:
+            report.set_general_message(f"{VEHICLE_TYPE} will be placed in the opposite direction at the boundaries\n")
 
     else:
         
@@ -245,7 +261,6 @@ def on_frame(dt):
         if state.is_KEY_MOVEMENT():
             
             if previously_pressed and not currently_pressed:
-                previously_pressed = currently_pressed
                 state_transition_handler(MovementState.AT_REST)
                 report_status()
             
@@ -254,8 +269,6 @@ def on_frame(dt):
                 if currently_pressed:
                     execute_movement_control(translate_movement_control())
                     calculate_control_and_throttle()
-
-                previously_pressed = currently_pressed
 
                 move_vehicle(dt)
 
@@ -334,6 +347,9 @@ def on_frame(dt):
                         else:
                             vehicle.stop()
                             autopilot.clear_destination()
+    
+    previously_pressed = currently_pressed
+    
 
                         
 
