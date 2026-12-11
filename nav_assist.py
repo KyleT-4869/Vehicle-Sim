@@ -6,7 +6,7 @@ class NavAssist:
         self._y_target_offset = 30
         self._visited = []
         self._destination_queue = deque()
-
+     
     def modify_x_offset(self, action):
         if action == "+":
             if self._x_target_offset == 100:

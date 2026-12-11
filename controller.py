@@ -23,8 +23,7 @@ Run this file to start the simulation:  python controller.py
 from autopilot import Autopilot
 from display import Display
 from vehicle import Vehicle
-from state import State
-from state import MovementState
+from state import State, MovementState
 from report import Report
 from nav_assist import NavAssist
 
@@ -160,7 +159,6 @@ def handle_click(x, y):
             nav_assist.clear_visited()
 
             report.set_general_message(f"Movement data has been cleared\n")
-
         
     elif display.keys.is_down("space"):
         state_transition_handler(MovementState.QUEUE_MOVEMENT)
@@ -220,7 +218,7 @@ def move_vehicle(dt):
 
     display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
 
-    if state.is_KEY_MOVEMENT():
+    if not state.is_RETRACE_MOVEMENT():
         nav_assist.add_to_visited((vehicle.x, vehicle.y))
 
     report_status()
