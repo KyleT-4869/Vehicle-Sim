@@ -8,6 +8,7 @@ class Report:
     def set_general_message(self, message):
         self._general_messages[message] = time.monotonic()
 
+    # This function check to see if the life time of a general messsage has expired or not, if yes then remove it.
     def validate_general_messages_lifetime(self):
         to_be_removed = []
         current_time = time.monotonic()
@@ -25,6 +26,7 @@ class Report:
     def set_vehicle_status(self, vehicle_status):
         self._vehicle_status = vehicle_status
 
+    # This function compile the vehicle status and all the general messages together and return them.
     def compile_report(self):
         report = ""
         self.validate_general_messages_lifetime()

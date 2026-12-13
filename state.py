@@ -1,11 +1,11 @@
 from enum import Enum
 
 class MovementState(Enum):
-    AT_REST = 1
-    KEY_MOVEMENT = 2
-    CLICK_MOVEMENT = 3
-    QUEUE_MOVEMENT = 4
-    RETRACE_MOVEMENT = 5
+    AT_REST = 1             # When vehicle is at rest.
+    KEY_MOVEMENT = 2        # When vehicle is being manually controlled with WASD keys.
+    CLICK_MOVEMENT = 3      # When vehicle is heading to a location set by mouse click.
+    QUEUE_MOVEMENT = 4      # When vehicle is heading to multiple locations set by the user.
+    RETRACE_MOVEMENT = 5    # When vehicle is retracing the movement of the previous states.
 
 class State:
     def __init__(self):

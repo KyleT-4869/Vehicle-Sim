@@ -30,7 +30,10 @@ from nav_assist import NavAssist
 # Pick one: 'car', 'boat', 'drone', or 'submarine'.
 VEHICLE_TYPE = "car"
 
+# Variable to keep track of what out of bounds handling method is being used
 out_of_bounds_option = 1
+
+# Variable to keep track of the presence of key presses in the last frame
 previously_pressed = False
 
 report = Report()
@@ -40,10 +43,12 @@ vehicle = Vehicle(VEHICLE_TYPE)
 autopilot = Autopilot()
 nav_assist = NavAssist()
 
+# This function calculate the control and throttle needed to get to the set destination
 def calculate_control_and_throttle():
     throttle, steering = autopilot.compute_controls(vehicle.x, vehicle.y, vehicle.heading, vehicle.speed)
     vehicle.set_controls(throttle, steering)
 
+# This function is handle when the vehicle goes out of bounds, out_of_bounds_option decide which method to use.
 def out_of_bounds_handler():
     handle_right_boundary = 0
     handle_left_boundary = 0
@@ -72,6 +77,7 @@ def out_of_bounds_handler():
         vehicle.place(vehicle.x, handle_top_boundary)
     
 
+# This function work out the destination the user wanted to go to based on the passed in dictionary of the 4 movement direction.
 def execute_movement_control(directions):
     temp_x = 0
     temp_y = 0
@@ -91,6 +97,7 @@ def execute_movement_control(directions):
     # Set the destination of the vehicle
     autopilot.set_destination(vehicle.x + temp_x, vehicle.y + temp_y)
 
+# The function convert the key presses by the user into boolean value then return a dict of those value.
 def translate_movement_control():
     directions = {"up": False, "down": False, "left": False, "right": False}
 
@@ -108,6 +115,7 @@ def translate_movement_control():
 
     return directions
 
+# This function handle the transition between states, and also the necessary clean up when moving from one state to another.
 def state_transition_handler(next_state):
     if state.get_current_state() == next_state:
         return
@@ -121,7 +129,7 @@ def state_transition_handler(next_state):
         vehicle.stop()
         autopilot.clear_destination()
 
-
+# This function handle user mouse click, will execute different function based on different keys and click combination.
 def handle_click(x, y):
     global out_of_bounds_option
 
@@ -200,6 +208,7 @@ def handle_click(x, y):
             display.show_marker(x, y)
             autopilot.set_destination(x, y)
 
+# This function display the status and general messages to the user.
 def report_status():
     vehicle_status = ""
 
@@ -227,6 +236,7 @@ def report_status():
 
     display.set_status(report.compile_report())
 
+# This function move the vehicle to the destination that was set, it receives dt from on_frame()
 def move_vehicle(dt):
     vehicle.step(dt)
 
@@ -262,7 +272,6 @@ def on_frame(dt):
             
             if previously_pressed and not currently_pressed:
                 state_transition_handler(MovementState.AT_REST)
-                report_status()
             
             else:
                 
@@ -349,10 +358,7 @@ def on_frame(dt):
                             autopilot.clear_destination()
     
     previously_pressed = currently_pressed
-    
-
-                        
-
+        
 display.draw_vehicle(450, 300, 0)
 display.on_click(handle_click)
 display.run(on_frame)

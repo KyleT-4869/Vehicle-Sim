@@ -1,6 +1,10 @@
 from collections import deque
 
 class NavAssist:
+    # x_target_offset: how much the vehicle will move in the x direction
+    # y_target_offset: how much the vehicle will move in the y direction
+    # visited[]: used to keep track of visited (x, y) to implement RETRACE_MOVEMENT
+    # destination_queue[]: used to keep track of all the destinations the user want the vehicle to travel to.
     def __init__(self): 
         self._x_target_offset = 30
         self._y_target_offset = 30
@@ -60,9 +64,6 @@ class NavAssist:
 
     def remove_from_destination_queue(self):
         self._destination_queue.popleft()
-
-    def get_destination_queue(self):
-        return self._destination_queue
 
     def clear_destination_queue(self):
         self._destination_queue.clear()
