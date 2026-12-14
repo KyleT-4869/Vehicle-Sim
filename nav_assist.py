@@ -8,6 +8,8 @@ class NavAssist:
     def __init__(self): 
         self._x_target_offset = 30
         self._y_target_offset = 30
+        self._throttle = 0
+        self._steering = 0
         self._visited = []
         self._destination_queue = deque()
      
@@ -46,6 +48,18 @@ class NavAssist:
 
     def get_y_offset(self):
         return self._y_target_offset
+
+    def get_throttle(self):
+        return self._throttle
+
+    def get_steering(self):
+        return self._steering
+
+    def set_throttle(self, throttle):
+        self._throttle = throttle
+
+    def set_steering(self, steering):
+        self._steering = steering
 
     def add_to_visited(self, destination):
         self._visited.append(destination)

@@ -33,6 +33,9 @@ VEHICLE_TYPE = "car"
 # Variable to keep track of what out of bounds handling method is being used
 out_of_bounds_option = 1
 
+# Variable to keep track of what manual control is being used.
+manual_control_option = 1
+
 # Variable to keep track of the presence of key presses in the last frame
 previously_pressed = False
 
@@ -78,7 +81,7 @@ def out_of_bounds_handler():
     
 
 # This function work out the destination the user wanted to go to based on the passed in dictionary of the 4 movement direction.
-def execute_movement_control(directions):
+def execute_movement_control_assisted(directions):
     temp_x = 0
     temp_y = 0
 
@@ -96,6 +99,35 @@ def execute_movement_control(directions):
 
     # Set the destination of the vehicle
     autopilot.set_destination(vehicle.x + temp_x, vehicle.y + temp_y)
+
+
+def execute_movement_control_manual(directions):
+    throttle = 0
+    steering = 0
+
+    if directions["up"]:
+        throttle += 0.1
+
+    if directions["down"]:
+        throttle += -0.1
+
+    if directions["right"]:
+        steering += 0.1
+
+    if directions["left"]:
+        steering += -0.1
+
+    nav_assist.set_steering(steering)
+    nav_assist.set_throttle(throttle)
+
+    vehicle.set_controls(throttle, steering)
+
+def set_manual_control():
+    if manual_control_option == 1:
+        state_transition_handler(MovementState.KEY_MOVEMENT)
+
+    elif manual_control_option == 2:
+        state_transition_handler(MovementState.FULL_MANUAL)
 
 # The function convert the key presses by the user into boolean value then return a dict of those value.
 def translate_movement_control():
@@ -129,9 +161,57 @@ def state_transition_handler(next_state):
         vehicle.stop()
         autopilot.clear_destination()
 
+# This function move the vehicle to the destination that was set, it receives dt from on_frame()
+def move_vehicle(dt):
+    vehicle.step(dt)
+
+    out_of_bounds_handler()
+
+    display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
+
+    if not state.is_RETRACE_MOVEMENT():
+        nav_assist.add_to_visited((vehicle.x, vehicle.y))
+
+    report_status()
+
+# This function display the status and general messages to the user.
+def report_status():
+    vehicle_status = ""
+
+    if state.is_AT_REST():
+        vehicle_status += f"{VEHICLE_TYPE} is at rest\n"
+
+    else:
+        vehicle_status += f"Speed of {VEHICLE_TYPE}: {vehicle.speed:.0f}\n"
+        
+        if state.is_KEY_MOVEMENT():
+            vehicle_status += f"{VEHICLE_TYPE} movement target offsets: X={nav_assist.get_x_offset():.0f}, Y={nav_assist.get_y_offset():.0f}\n"
+
+        elif state.is_CLICK_MOVEMENT() or state.is_QUEUE_MOVEMENT():
+            
+            if autopilot.has_destination():
+                x, y = autopilot.destination
+                vehicle_status += f"{VEHICLE_TYPE} is travelling to {x}, {y}\n"
+
+
+        elif state.is_FULL_MANUAL():
+            vehicle_status += f"{VEHICLE_TYPE} is being controlled fully manually\n"
+            vehicle_status += f"{VEHICLE_TYPE}'s throttle: {nav_assist.get_throttle()}\n"
+            vehicle_status += f"{VEHICLE_TYPE}'s steering: {nav_assist.get_steering()}\n"
+
+        elif state.is_RETRACE_MOVEMENT():
+            x, y = autopilot.destination
+            vehicle_status += f"{VEHICLE_TYPE} is retracing it's movement\n"
+            vehicle_status += f"{VEHICLE_TYPE} is travelling to {x:.0f}, {y:.0f}\n"
+
+    report.set_vehicle_status(vehicle_status)
+
+    display.set_status(report.compile_report())
+
 # This function handle user mouse click, will execute different function based on different keys and click combination.
 def handle_click(x, y):
     global out_of_bounds_option
+    global manual_control_option
 
     if display.keys.is_down("q"):
         nav_assist.modify_x_y("+")
@@ -170,7 +250,7 @@ def handle_click(x, y):
     
     elif display.keys.is_down("space"):
         
-        if state.is_KEY_MOVEMENT():
+        if state.is_KEY_MOVEMENT() or state.is_FULL_MANUAL():
             report.set_general_message(f"{VEHICLE_TYPE} is being manually controlled\n")
         
         else:
@@ -178,11 +258,20 @@ def handle_click(x, y):
 
     elif display.keys.is_down("z"):
         
-        if state.is_KEY_MOVEMENT():
+        if state.is_KEY_MOVEMENT() or state.is_FULL_MANUAL():
             report.set_general_message(f"{VEHICLE_TYPE} is being manually controlled\n")
 
         else:
             state_transition_handler(MovementState.RETRACE_MOVEMENT)
+
+    elif display.keys.is_down("m"):
+        if manual_control_option == 2:
+            manual_control_option = 1
+            report.set_general_message("Manual control type: Assisted\n")
+        
+        else:
+            manual_control_option += 1
+            report.set_general_message("Manual control type: Full Manual\n")
 
     elif display.keys.is_down("b"):
         
@@ -200,55 +289,13 @@ def handle_click(x, y):
 
     else:
         
-        if state.is_KEY_MOVEMENT():
+        if state.is_KEY_MOVEMENT() or state.is_FULL_MANUAL():
             report.set_general_message(f"{VEHICLE_TYPE} is being manually controlled.\n")
         
         else:
             state_transition_handler(MovementState.CLICK_MOVEMENT)
             display.show_marker(x, y)
             autopilot.set_destination(x, y)
-
-# This function display the status and general messages to the user.
-def report_status():
-    vehicle_status = ""
-
-    if state.is_AT_REST():
-        vehicle_status += f"{VEHICLE_TYPE} is at rest\n"
-
-    else:
-        vehicle_status += f"Speed of {VEHICLE_TYPE}: {vehicle.speed:.0f}\n"
-        
-        if state.is_KEY_MOVEMENT():
-            vehicle_status += f"{VEHICLE_TYPE} movement target offsets: X={nav_assist.get_x_offset():.0f}, Y={nav_assist.get_y_offset():.0f}\n"
-
-        elif state.is_CLICK_MOVEMENT() or state.is_QUEUE_MOVEMENT():
-            
-            if autopilot.has_destination():
-                x, y = autopilot.destination
-                vehicle_status += f"{VEHICLE_TYPE} is travelling to {x}, {y}\n"
-
-        elif state.is_RETRACE_MOVEMENT():
-            x, y = autopilot.destination
-            vehicle_status += f"{VEHICLE_TYPE} is retracing it's movement\n"
-            vehicle_status += f"{VEHICLE_TYPE} is travelling to {x:.0f}, {y:.0f}\n"
-
-    report.set_vehicle_status(vehicle_status)
-
-    display.set_status(report.compile_report())
-
-# This function move the vehicle to the destination that was set, it receives dt from on_frame()
-def move_vehicle(dt):
-    vehicle.step(dt)
-
-    out_of_bounds_handler()
-
-    display.draw_vehicle(vehicle.x, vehicle.y, vehicle.heading)
-
-    if not state.is_RETRACE_MOVEMENT():
-        nav_assist.add_to_visited((vehicle.x, vehicle.y))
-
-    report_status()
-
     
 def on_frame(dt):
     global previously_pressed
@@ -264,11 +311,11 @@ def on_frame(dt):
         report_status()
         
         if currently_pressed:
-            state_transition_handler(MovementState.KEY_MOVEMENT)
+            set_manual_control()
 
     if not state.is_AT_REST():
         
-        if state.is_KEY_MOVEMENT():
+        if state.is_KEY_MOVEMENT() or state.is_FULL_MANUAL():
             
             if previously_pressed and not currently_pressed:
                 state_transition_handler(MovementState.AT_REST)
@@ -276,8 +323,12 @@ def on_frame(dt):
             else:
                 
                 if currently_pressed:
-                    execute_movement_control(translate_movement_control())
-                    calculate_control_and_throttle()
+                    if state.is_FULL_MANUAL():
+                        execute_movement_control_manual(translate_movement_control())
+
+                    else:
+                        execute_movement_control_assisted(translate_movement_control())
+                        calculate_control_and_throttle()
 
                 move_vehicle(dt)
 
@@ -287,7 +338,7 @@ def on_frame(dt):
         if state.is_CLICK_MOVEMENT():
             
             if currently_pressed:
-                state_transition_handler(MovementState.KEY_MOVEMENT)
+                set_manual_control()
 
             else: 
                 
@@ -302,7 +353,7 @@ def on_frame(dt):
         if state.is_QUEUE_MOVEMENT():
 
             if currently_pressed:
-                state_transition_handler(MovementState.KEY_MOVEMENT)
+                set_manual_control()
             
             else:
 
@@ -329,7 +380,7 @@ def on_frame(dt):
         if state.is_RETRACE_MOVEMENT():
             
             if currently_pressed:
-                state_transition_handler(MovementState.KEY_MOVEMENT)
+                set_manual_control()
 
             else:
                 

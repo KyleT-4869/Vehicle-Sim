@@ -6,6 +6,7 @@ class MovementState(Enum):
     CLICK_MOVEMENT = 3      # When vehicle is heading to a location set by mouse click.
     QUEUE_MOVEMENT = 4      # When vehicle is heading to multiple locations set by the user.
     RETRACE_MOVEMENT = 5    # When vehicle is retracing the movement of the previous states.
+    FULL_MANUAL = 6
 
 class State:
     def __init__(self):
@@ -21,7 +22,7 @@ class State:
 
     def get_current_state(self):
         return self._current_state
-
+    
     def get_previous_state(self):
         return self._previous_state
 
@@ -54,4 +55,10 @@ class State:
             return self._current_state == MovementState.RETRACE_MOVEMENT
         else:
             return self._previous_state == MovementState.RETRACE_MOVEMENT
+
+    def is_FULL_MANUAL(self, previous=False):
+        if not previous:
+            return self._current_state == MovementState.FULL_MANUAL
+        else:
+            return self._previous_state == MovementState.FULL_MANUAL
         
